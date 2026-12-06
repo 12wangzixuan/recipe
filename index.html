@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#faf6ef">
+<title>今天吃什么 · 菜谱生成器</title>
+<style>
+  :root{
+    --bg:#faf6ef;
+    --card:#fffdfa;
+    --ink:#2b2320;
+    --muted:#8a7d72;
+    --line:#ecdfce;
+    --accent:#df5f38;
+    --accent-soft:#fbe6dd;
+    --green:#2f6b4f;
+    --green-soft:#e3efe7;
+    --gold:#e8a33d;
+    --radius:20px;
+    --shadow:0 18px 40px -26px rgba(70,45,30,.45);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 8% -8%, #ffe9d8 0%, transparent 62%),
+      radial-gradient(900px 480px at 102% 0%, #e4f0e6 0%, transparent 58%),
+      radial-gradient(700px 500px at 50% 110%, #fdf0d7 0%, transparent 60%),
+      var(--bg);
+    min-height:100vh;
+    line-height:1.55;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 80px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+  .logo{
+    width:60px;height:60px;flex:0 0 auto;border-radius:20px;
+    display:grid;place-items:center;font-size:30px;
+    background:linear-gradient(150deg,#ffd9c3,#ffb894);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 12px 24px -14px rgba(200,90,50,.8);
+  }
+  .top h1{font-size:26px;margin:0;letter-spacing:.5px;line-height:1.2}
+  .top p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+  .tabs{margin-left:auto;display:flex;gap:6px;background:#fff;border:1px solid var(--line);padding:5px;border-radius:999px;box-shadow:var(--shadow)}
+  .tab{border:0;background:transparent;padding:9px 18px;border-radius:999px;font-size:14px;color:var(--muted);cursor:pointer;font-weight:600;transition:.2s;white-space:nowrap}
+  .tab.on{background:var(--ink);color:#fff}
+
+  /* ---------- panel ---------- */
+  .panel{
+    background:rgba(255,253,250,.86);
+    backdrop-filter:blur(8px);
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:22px;
+    box-shadow:var(--shadow);
+  }
+  .block{margin-bottom:20px}
+  .block:last-of-type{margin-bottom:8px}
+  .block-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .block-head h3{font-size:15px;margin:0;letter-spacing:.3px}
+  .block-head .hint{font-size:12.5px;color:var(--muted)}
+  .count-pill{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+
+  .search{
+    display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;
+    border-radius:12px;padding:8px 12px;margin-bottom:14px;
+  }
+  .search input{border:0;outline:0;flex:1;font-size:14px;background:transparent;color:var(--ink);font-family:inherit}
+  .search span{opacity:.5;font-size:14px}
+
+  .cat{margin-bottom:12px}
+  .cat-title{font-size:12.5px;color:var(--muted);margin-bottom:7px;font-weight:600;letter-spacing:.6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:#4a3f38;
+    padding:7px 14px;border-radius:999px;font-size:13.5px;cursor:pointer;
+    transition:transform .15s,background .15s,color .15s,box-shadow .15s,border-color .15s;
+    font-family:inherit;line-height:1.4;
+  }
+  .chip:hover{border-color:#dcc9b2}
+  .chip:active{transform:scale(.96)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 8px 16px -10px rgba(223,95,56,.9);font-weight:600}
+  .chip.ghost{border-style:dashed;color:var(--muted)}
+
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg button{
+    border:1px solid var(--line);background:#fff;color:#5a4d44;padding:7px 15px;border-radius:11px;
+    font-size:13.5px;cursor:pointer;font-family:inherit;transition:.15s;
+  }
+  .seg button.on{background:var(--green-soft);border-color:#bcd8c7;color:var(--green);font-weight:700}
+
+  .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .presets .lbl{font-size:12.5px;color:var(--muted)}
+
+  .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+  .btn{border:0;border-radius:13px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;padding:12px 20px;transition:.18s;letter-spacing:.3px}
+  .btn-primary{background:linear-gradient(135deg,#e86b43,#d24e2b);color:#fff;box-shadow:0 14px 26px -14px rgba(210,78,43,.9);flex:1;min-width:180px}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 18px 30px -14px rgba(210,78,43,.95)}
+  .btn-primary:active{transform:translateY(0)}
+  .btn-ghost{background:#fff;border:1px solid var(--line);color:#5a4d44}
+  .btn-ghost:hover{border-color:#d6c2a9;background:#fffdf8}
+  .btn-text{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit}
+
+  /* ---------- results ---------- */
+  .results{margin-top:30px;scroll-margin-top:20px}
+  .res-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .res-head h2{font-size:19px;margin:0}
+  .res-head .sub{color:var(--muted);font-size:13px}
+  .sort{margin-left:auto;display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px}
+  .sort button{border:0;background:transparent;font-size:12.5px;color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .sort button.on{background:#f2ece3;color:var(--ink);font-weight:700}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px}
+  .card{
+    position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;
+    transition:transform .2s,box-shadow .2s,border-color .2s;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 22px 34px -24px rgba(70,45,30,.55);border-color:#e2cfb6}
+  .card-top{display:flex;gap:12px;align-items:flex-start}
+  .dish-emoji{
+    width:46px;height:46px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;font-size:24px;
+    background:linear-gradient(150deg,#fff4e6,#ffe3cd);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
+  }
+  .card h4{margin:0;font-size:16px;letter-spacing:.3px;line-height:1.35}
+  .meta{color:var(--muted);font-size:12px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+  .fav{
+    position:absolute;top:12px;right:12px;border:0;background:transparent;font-size:17px;
+    cursor:pointer;opacity:.35;transition:.2s;padding:4px;line-height:1;
+  }
+  .fav:hover{opacity:.8;transform:scale(1.1)}
+  .fav.on{opacity:1}
+  .bar{height:5px;border-radius:99px;background:#f0e7da;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#eaa14a,#df5f38);transition:width .4s}
+  .bar.full i{background:linear-gradient(90deg,#5aa87c,#2f6b4f)}
+  .match-line{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+  .match-line b{color:var(--green);font-weight:700}
+  .miss-row{display:flex;flex-wrap:wrap;gap:5px;font-size:11.5px;color:#a5764f}
+  .miss{background:#fdf1e2;border:1px dashed #efd9bd;border-radius:6px;padding:1px 7px}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+  .tag{font-size:11px;color:#7b6a5c;background:#f5efe6;border-radius:6px;padding:2px 8px}
+
+  /* ---------- empty ---------- */
+  .empty{text-align:center;padding:44px 18px;color:var(--muted);background:#fffdfa;border:1px dashed var(--line);border-radius:var(--radius)}
+  .empty .big{font-size:40px;display:block;margin-bottom:10px}
+  .empty b{color:var(--ink)}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(45,32,24,.42);backdrop-filter:blur(4px);
+    display:none;z-index:60;padding:20px;overflow:auto;
+  }
+  .overlay.open{display:flex;align-items:flex-start;justify-content:center}
+  .sheet{
+    background:var(--card);width:100%;max-width:620px;border-radius:24px;margin:auto;
+    box-shadow:0 40px 80px -30px rgba(0,0,0,.5);animation:pop .25s cubic-bezier(.2,.9,.3,1.2);overflow:hidden;
+  }
+  @keyframes pop{from{transform:translateY(18px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .sheet-head{display:flex;gap:14px;align-items:flex-start;padding:22px 22px 16px}
+  .sheet-head .dish-emoji{width:58px;height:58px;font-size:30px;border-radius:18px}
+  .sheet-head h3{margin:0;font-size:21px}
+  .sheet-head .meta{margin-top:5px}
+  .close{margin-left:auto;border:0;background:#f3ece2;width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;color:#6b5b4e;flex:0 0 auto}
+  .sheet-body{padding:0 22px 22px}
+  .sheet-body h5{margin:18px 0 9px;font-size:13px;letter-spacing:1px;color:var(--muted);font-weight:700}
+  .ing-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+  .ing-item{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;border-bottom:1px dotted #efe5d8;padding:5px 0}
+  .ing-item .q{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .ing-item.lack{color:#c2603a}
+  .ing-item.lack .q::after{content:" · 缺";font-size:10.5px;color:#c2603a;opacity:.8}
+  .steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
+  .steps li{position:relative;padding-left:34px;margin-bottom:11px;font-size:14px;color:#413731}
+  .steps li::before{
+    counter-increment:s;content:counter(s);
+    position:absolute;left:0;top:1px;width:23px;height:23px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:800;
+    display:grid;place-items:center;
+  }
+  .tip{background:#eef5ef;border-left:3px solid #8dbb9f;border-radius:10px;padding:11px 14px;font-size:13px;color:#3f5c4b;margin-top:16px}
+  .sheet-actions{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap}
+  .sheet-actions .btn{flex:1;padding:11px 16px;font-size:13.5px}
+
+  footer.note{margin-top:44px;text-align:center;color:#a2958a;font-size:12px;line-height:1.9}
+
+  @media (max-width:640px){
+    .wrap{padding:18px 13px 60px}
+    header.top{gap:12px;flex-wrap:wrap}
+    .top h1{font-size:21px}
+    .logo{width:50px;height:50px;font-size:25px;border-radius:16px}
+    .tabs{margin-left:0;order:3;width:100%;justify-content:center}
+    .tab{flex:1}
+    .panel{padding:16px;border-radius:22px}
+    .grid{grid-template-columns:1fr 1fr;gap:10px}
+    .card{padding:12px;gap:8px;border-radius:16px}
+    .card h4{font-size:14px}
+    .dish-emoji{width:38px;height:38px;font-size:20px;border-radius:12px}
+    .meta{font-size:11px}
+    .fav{top:8px;right:8px;font-size:15px}
+    .actions{position:sticky;bottom:8px;background:rgba(250,246,239,.94);backdrop-filter:blur(8px);padding:10px;margin:16px -6px -6px;border-radius:16px;border-top:1px solid var(--line)}
+    .btn-primary{min-width:0}
+    .ing-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:400px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">🍳</div>
+    <div>
+      <h1>今天吃什么</h1>
+      <p>把冰箱里有的勾一勾，菜谱自己冒出来</p>
+    </div>
+    <div class="tabs">
+      <button class="tab on" id="tabFind">找菜</button>
+      <button class="tab" id="tabFav">收藏 <span id="favCount"></span></button>
+    </div>
+  </header>
+
+  <section class="panel" id="panel">
+    <div class="block">
+      <div class="block-head">
+        <h3>冰箱里有什么</h3>
+        <span class="hint">多选，不用凑齐也能出菜</span>
+        <span class="count-pill" id="selCount">已选 0 样</span>
+        <button class="btn-text" id="clearSel" style="margin-left:auto">清空</button>
+      </div>
+      <div class="search">
+        <span>🔍</span>
+        <input id="searchInput" type="search" placeholder="搜食材，比如：土豆、鸡蛋、豆腐" autocomplete="off">
+      </div>
+      <div id="ingGroups"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-head"><h3>今天想吃</h3></div>
+      <div class="seg" id="tasteSeg"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-head"><h3>时间和难度</h3></div>
+      <div class="seg" id="timeSeg" style="margin-bottom:9px"></div>
+      <div class="seg" id="diffSeg"></div>
+    </div>
+
+    <div class="block">
+      <div class="presets" id="presets"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost" id="randomBtn">🎲 随机一道</button>
+      <button class="btn btn-primary" id="genBtn">看看能做什么 →</button>
+    </div>
+  </section>
+
+  <section class="results" id="results">
+    <div class="res-head">
+      <h2 id="resTitle">菜谱推荐</h2>
+      <span class="sub" id="resSub"></span>
+      <div class="sort" id="sortBar">
+        <button data-sort="match" class="on">匹配度</button>
+        <button data-sort="time">快手优先</button>
+      </div>
+    </div>
+    <div id="resBody"></div>
+  </section>
+
+  <section class="results" id="favSection" style="display:none">
+    <div class="res-head">
+      <h2>我的收藏</h2>
+      <span class="sub" id="favSub"></span>
+    </div>
+    <div id="favBody"></div>
+  </section>
+
+  <footer class="note">
+    菜谱库共 <span id="totalCount">0</span> 道 · 数据存在本地，纯离线运行<br>
+    生成结果仅供参考，火候和咸淡记得按自家口味微调
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<script>
+/* =========================================================
+   数据层
+   ========================================================= */
+const CATS = [
+  { key: '肉蛋', icon: '🍖' },
+  { key: '蔬菜', icon: '🥬' },
+  { key: '豆乳', icon: '🧀' },
+  { key: '主食干货', icon: '🍚' },
+  { key: '调味料', icon: '🧂' }
+];
+
+const INGREDIENTS = [
+  ['鸡蛋','肉蛋'],['鸡胸肉','肉蛋'],['鸡腿','肉蛋'],['鸡翅','肉蛋'],['五花肉','肉蛋'],
+  ['猪肉','肉蛋'],['猪里脊','肉蛋'],['猪肉末','肉蛋'],['牛肉','肉蛋'],['牛腩','肉蛋'],
+  ['排骨','肉蛋'],['虾','肉蛋'],['虾仁','肉蛋'],['鲈鱼','肉蛋'],['培根','肉蛋'],
+  ['火腿','肉蛋'],['香肠','肉蛋'],['肥牛','肉蛋'],['皮蛋','肉蛋'],
+
+  ['西红柿','蔬菜'],['土豆','蔬菜'],['青椒','蔬菜'],['洋葱','蔬菜'],['胡萝卜','蔬菜'],
+  ['白菜','蔬菜'],['西兰花','蔬菜'],['菠菜','蔬菜'],['黄瓜','蔬菜'],['蘑菇','蔬菜'],
+  ['金针菇','蔬菜'],['木耳','蔬菜'],['豆芽','蔬菜'],['茄子','蔬菜'],['玉米','蔬菜'],
+  ['冬瓜','蔬菜'],['南瓜','蔬菜'],['生菜','蔬菜'],['韭菜','蔬菜'],['包菜','蔬菜'],
+  ['豆角','蔬菜'],['花菜','蔬菜'],['青菜','蔬菜'],['芹菜','蔬菜'],['香菜','蔬菜'],
+  ['小米辣','蔬菜'],
+
+  ['豆腐','豆乳'],['豆干','豆乳'],['牛奶','豆乳'],['芝士','豆乳'],
+
+  ['米饭','主食干货'],['大米','主食干货'],['面条','主食干货'],['面粉','主食干货'],
+  ['吐司','主食干货'],['粉丝','主食干货'],['意面','主食干货'],['年糕','主食干货'],
+  ['花生米','主食干货'],['紫菜','主食干货'],['虾皮','主食干货'],['豌豆','主食干货'],
+
+  ['蒜','调味料'],['葱','调味料'],['姜','调味料'],['豆瓣酱','调味料'],['咖喱块','调味料'],
+  ['蚝油','调味料'],['番茄酱','调味料'],['蜂蜜','调味料'],
+  ['黑胡椒','调味料'],['辣椒油','调味料'],['泡菜','调味料'],['黄油','调味料'],
+  ['可乐','调味料'],['韩式辣酱','调味料']
+].map(([n, c]) => ({ n, c }));
+
+function mk(name, emoji, time, diff, tastes, ing, sea, steps, tip) {
+  return {
+    name, emoji, time, diff, tastes,
+    ing: ing.map(([n, q]) => ({ n, q })),
+    sea, steps, tip
+  };
+}
+
+/* diff: 1 简单 / 2 中等 / 3 进阶 */
+const RECIPES = [
+  mk('西红柿炒蛋','🍅',10,1,['清淡','鲜香'],
+    [['西红柿','2 个'],['鸡蛋','3 个']],['盐','白糖','葱花'],
+    ['鸡蛋加一小撮盐打散；西红柿切滚刀块。','热锅放油，油温五成热倒入蛋液，凝固成大块就盛出。','锅里留底油，下西红柿中火炒到出红汁，加半勺糖和盐。','倒回鸡蛋翻匀，撒葱花出锅。'],
+    '西红柿先用开水烫 30 秒去皮，汤汁更浓更顺口。'),
+
+  mk('番茄鸡蛋面','🍜',15,1,['清淡','酸甜'],
+    [['面条','150 g'],['西红柿','2 个'],['鸡蛋','2 个']],['盐','生抽','葱花'],
+    ['番茄切块，鸡蛋打散炒成蛋块盛出。','锅里下番茄炒出汁，加两碗热水煮开。','下面条煮到八分熟，加盐和一点生抽。','回蛋块，煮 1 分钟撒葱花。'],
+    '面条和汤分开煮，汤不会浑，卖相更好。'),
+
+  mk('青椒土豆丝','🥔',15,1,['微辣','鲜香'],
+    [['土豆','2 个'],['青椒','1 个']],['蒜','干辣椒','醋','盐'],
+    ['土豆切细丝，清水冲洗两遍泡 5 分钟去淀粉。','热油爆香蒜末和干辣椒段。','大火下土豆丝快炒 2 分钟，沿锅边淋一勺醋。','加青椒丝和盐，再炒 1 分钟出锅。'],
+    '土豆丝泡水后一定要沥干，带水下锅会变成炖土豆。'),
+
+  mk('蒜蓉西兰花','🥦',10,1,['清淡','鲜香'],
+    [['西兰花','1 颗'],['蒜','4 瓣']],['盐','蚝油'],
+    ['西兰花切小朵，盐水泡 10 分钟后冲净。','水开加一点盐和油，西兰花焯 40 秒捞出。','热油小火炒香蒜末，倒入西兰花大火翻匀。','加盐和半勺蚝油，炒 1 分钟即可。'],
+    '焯水时加油，西兰花能保持翠绿。'),
+
+  mk('麻婆豆腐','🌶️',15,2,['重口','微辣'],
+    [['豆腐','1 盒'],['猪肉末','100 g'],['豆瓣酱','1 勺']],['花椒粉','蒜','葱花','淀粉'],
+    ['豆腐切 2 cm 方块，放淡盐水里泡 5 分钟。','热油炒散肉末，加豆瓣酱炒出红油，下蒜末。','加一碗水烧开，轻轻推入豆腐，中小火煮 3 分钟。','分两次淋水淀粉勾芡，出锅撒花椒粉和葱花。'],
+    '推豆腐用锅铲背面，别翻炒，不然全碎。'),
+
+  mk('宫保鸡丁','🍗',20,2,['微辣','重口'],
+    [['鸡胸肉','1 块'],['花生米','50 g'],['黄瓜','半根']],['干辣椒','花椒','糖醋汁','蒜'],
+    ['鸡胸肉切丁，加生抽、料酒、淀粉抓匀腌 10 分钟。','碗汁：2 勺生抽 + 1 勺醋 + 1 勺糖 + 半勺淀粉 + 2 勺水。','小火炒香干辣椒和花椒，下鸡丁大火炒到变白。','加黄瓜丁和花生米，倒入碗汁翻匀收汁。'],
+    '花生米最后放，早放会软掉。'),
+
+  mk('鱼香肉丝','🥢',20,2,['酸甜','微辣'],
+    [['猪里脊','200 g'],['木耳','1 把'],['胡萝卜','半根'],['青椒','1 个']],['豆瓣酱','糖','醋','蒜'],
+    ['里脊切丝，加生抽、料酒、淀粉腌 10 分钟；木耳提前泡发切丝。','调汁：2 勺糖 + 2 勺醋 + 1 勺生抽 + 半勺淀粉 + 3 勺水。','热油滑散肉丝盛出，下豆瓣酱和蒜末炒香。','下胡萝卜、木耳、青椒丝炒软，回肉丝倒汁翻匀。'],
+    '没有鱼，鱼香指的是泡椒姜蒜糖醋调出来的复合味。'),
+
+  mk('红烧肉','🍖',90,2,['重口','鲜香'],
+    [['五花肉','500 g']],['冰糖','生抽','老抽','料酒','姜','八角'],
+    ['五花肉切 3 cm 块，冷水下锅加姜片料酒焯水，撇沫捞出。','锅里少油放冰糖，小火炒到枣红色起泡。','下肉块翻炒上色，加生抽 2 勺、老抽半勺、料酒 2 勺。','加没过肉的热水和八角，小火炖 60 分钟，最后大火收汁。'],
+    '炒糖色用小火，糖一冒小泡就下肉，炒过头会发苦。'),
+
+  mk('糖醋排骨','🍯',50,2,['酸甜','重口'],
+    [['排骨','500 g']],['料酒','生抽','糖','醋','芝麻'],
+    ['排骨冷水下锅焯水，捞出沥干。','少油把排骨煎到四面微黄。','按 1 勺料酒、2 勺生抽、3 勺糖、4 勺醋调好倒入，加热水没过排骨。','小火焖 30 分钟，大火收浓汤汁，撒白芝麻。'],
+    '收汁时不停翻动，糖多容易糊底。'),
+
+  mk('清蒸鲈鱼','🐟',25,2,['清淡','鲜香'],
+    [['鲈鱼','1 条']],['葱','姜','蒸鱼豉油','热油'],
+    ['鱼处理干净，两面各划三刀，抹少许盐和料酒。','盘底垫葱段姜片，鱼身上也放几片姜。','水开后大火蒸 8 分钟，关火虚蒸 2 分钟。','倒掉盘中腥水，铺新葱丝，淋蒸鱼豉油和一勺滚油。'],
+    '鱼眼凸起发白就是熟了，别蒸过头。'),
+
+  mk('蒜香虾仁','🍤',15,1,['清淡','鲜香'],
+    [['虾仁','250 g'],['蒜','5 瓣']],['盐','黑胡椒','黄油'],
+    ['虾仁开背去虾线，加盐、料酒、少许淀粉抓匀。','黄油小火化开，下蒜末炒到微黄出香。','转大火下虾仁，两面各煎 1 分钟。','撒盐和黑胡椒，拌匀出锅。'],
+    '虾仁一变粉红就关火，锅里余温还会继续加热。'),
+
+  mk('蚝油生菜','🥬',8,1,['清淡','鲜香'],
+    [['生菜','1 颗'],['蒜','3 瓣']],['蚝油','生抽','糖'],
+    ['生菜掰开洗净沥干。','水开加盐和几滴油，生菜烫 10 秒立刻捞出摆盘。','热油炒香蒜末，加 2 勺蚝油、1 勺生抽、半勺糖和 3 勺水煮开。','把汁淋在生菜上。'],
+    '烫生菜千万别超过 15 秒，脆感全靠这一下。'),
+
+  mk('蛋炒饭','🍚',12,1,['鲜香'],
+    [['米饭','1 碗'],['鸡蛋','2 个'],['火腿','1 根'],['胡萝卜','半根']],['盐','葱花','生抽'],
+    ['隔夜饭提前拨散；火腿和胡萝卜切小丁。','热油倒蛋液，炒散成小块盛出。','下胡萝卜丁炒软，倒入米饭大火炒到粒粒分开。','加火腿、鸡蛋、盐和几滴生抽，撒葱花出锅。'],
+    '没有隔夜饭就把新饭摊开吹凉，水汽少才炒得散。'),
+
+  mk('扬州炒饭','🍛',15,2,['鲜香'],
+    [['米饭','1 碗'],['鸡蛋','2 个'],['虾仁','80 g'],['火腿','1 根'],['豌豆','50 g']],['盐','葱花'],
+    ['虾仁切丁用盐和料酒略腌；豌豆焯水 1 分钟。','鸡蛋炒散盛出，虾仁滑炒变色盛出。','下米饭炒散，加火腿丁和豌豆翻炒。','回鸡蛋和虾仁，加盐调味，撒葱花。'],
+    '配料先分别炒熟再合，饭才不会湿。'),
+
+  mk('咖喱鸡饭','🍛',35,2,['重口','鲜香'],
+    [['鸡腿','2 个'],['土豆','2 个'],['胡萝卜','1 根'],['咖喱块','3 块'],['米饭','1 碗']],['盐','椰浆'],
+    ['鸡腿去骨切块，土豆和胡萝卜切滚刀块。','热油炒鸡块到变色，下土豆胡萝卜翻炒 2 分钟。','加水没过食材，煮开后转小火 15 分钟至土豆变软。','关火放入咖喱块搅到化开，再小火煮 5 分钟至浓稠，浇在米饭上。'],
+    '咖喱块一定关火后放，滚着放容易糊底。'),
+
+  mk('土豆炖牛肉','🥘',70,2,['重口','鲜香'],
+    [['牛肉','500 g'],['土豆','2 个'],['胡萝卜','1 根']],['生抽','老抽','料酒','姜','八角'],
+    ['牛肉切块冷水下锅焯水，撇净浮沫捞出。','热油炒香姜片和八角，下牛肉翻炒，加料酒、生抽、老抽上色。','加热水没过牛肉，小火炖 50 分钟。','下土豆和胡萝卜块，再炖 20 分钟，加盐收汁。'],
+    '中途加水一定加热水，冷水会让肉发柴。'),
+
+  mk('洋葱炒蛋','🧅',10,1,['清淡','鲜香'],
+    [['洋葱','1 个'],['鸡蛋','3 个']],['盐','生抽'],
+    ['洋葱切丝，鸡蛋加盐打散。','热油炒蛋至半凝固盛出。','下洋葱丝中火炒到边缘透明、微微发甜。','回鸡蛋，加盐和几滴生抽翻匀。'],
+    '洋葱炒到透明才甜，早出锅会有生辣味。'),
+
+  mk('韭菜炒蛋','🌿',10,1,['鲜香'],
+    [['韭菜','1 把'],['鸡蛋','3 个']],['盐'],
+    ['韭菜洗净沥干，切 3 cm 段。','鸡蛋加盐打散，热油炒成块盛出。','大火下韭菜快炒 20 秒，变软立刻回鸡蛋。','加盐翻匀马上出锅。'],
+    '韭菜遇热就出水，全程大火不超过 1 分钟。'),
+
+  mk('凉拌黄瓜','🥒',8,1,['清淡','微辣'],
+    [['黄瓜','2 根'],['蒜','3 瓣']],['醋','生抽','糖','香油','辣椒油'],
+    ['黄瓜拍裂切段，加半勺盐腌 10 分钟，倒掉腌出的水。','蒜切末，加 2 勺醋、1 勺生抽、半勺糖、几滴香油和辣椒油。','把料汁倒进黄瓜拌匀，冷藏 10 分钟更爽。'],
+    '拍过的黄瓜断面粗糙，比切的更挂汁。'),
+
+  mk('香菇滑鸡','🍄',30,2,['鲜香','清淡'],
+    [['鸡腿','2 个'],['蘑菇','200 g']],['生抽','蚝油','淀粉','姜'],
+    ['鸡腿切块，加生抽、蚝油、淀粉、姜丝腌 15 分钟。','香菇切片，热油炒到出水变软。','下腌好的鸡块翻炒到表面变白。','加小半碗水，盖盖中小火焖 10 分钟收汁。'],
+    '腌鸡块时那勺淀粉是嫩的关键，别省。'),
+
+  mk('金针菇肥牛','🍲',15,1,['重口','鲜香'],
+    [['肥牛','200 g'],['金针菇','200 g']],['蒜','生抽','蚝油','小米辣'],
+    ['金针菇切根撕散，铺在盘底。','肥牛片铺在金针菇上，水开后蒸 6 分钟。','蒜末加生抽、蚝油、小米辣圈调成汁，淋在肥牛上。','再蒸 1 分钟，撒葱花。'],
+    '肥牛别蒸太久，卷起来变色就够。'),
+
+  mk('干煸豆角','🌶️',20,2,['重口','微辣'],
+    [['豆角','400 g'],['猪肉末','50 g']],['干辣椒','蒜','生抽'],
+    ['豆角掐头去尾，掰成 5 cm 段，洗净彻底擦干。','多放点油，中小火把豆角煸到表皮起皱发白，捞出。','锅里留底油，炒香肉末、蒜末和干辣椒。','回豆角，加生抽和盐大火翻匀。'],
+    '豆角必须煸透，半生的豆角吃了会不舒服。'),
+
+  mk('手撕包菜','🥬',10,1,['微辣','鲜香'],
+    [['包菜','半颗']],['干辣椒','蒜','醋','生抽'],
+    ['包菜用手撕成大片，洗净甩干水。','热油爆香蒜片和干辣椒。','大火下包菜快炒 1 分钟，沿锅边淋一勺醋。','加生抽和盐，炒到边缘微焦出锅。'],
+    '手撕比刀切更容易挂住味道，切口也更不出水。'),
+
+  mk('醋溜白菜','🥬',12,1,['酸甜','清淡'],
+    [['白菜','半颗']],['醋','糖','生抽','淀粉','干辣椒'],
+    ['白菜帮斜刀片成薄片，菜叶撕大块分开放。','热油下干辣椒，先炒白菜帮 2 分钟。','加菜叶翻炒，倒入糖醋汁（2 勺醋 + 1 勺糖 + 1 勺生抽）。','淋薄芡翻匀出锅。'],
+    '帮和叶分开下锅，熟度才一致。'),
+
+  mk('冬瓜排骨汤','🍲',60,1,['清淡','鲜香'],
+    [['排骨','400 g'],['冬瓜','300 g']],['姜','盐','葱花'],
+    ['排骨冷水下锅焯水，撇沫洗净。','砂锅加足量水、排骨和姜片，大火烧开转小火炖 40 分钟。','冬瓜去皮切厚片，下锅再煮 15 分钟。','加盐调味，撒葱花。'],
+    '冬瓜后放，早放会炖化成汤。'),
+
+  mk('紫菜蛋花汤','🥣',8,1,['清淡','鲜香'],
+    [['紫菜','1 小把'],['鸡蛋','2 个']],['虾皮','香油','盐'],
+    ['两碗水烧开，加一小撮虾皮和盐。','转小火，蛋液细线状淋入，静等 5 秒再轻推成蛋花。','下紫菜煮 30 秒。','滴几滴香油出锅。'],
+    '淋蛋液时火要小，蛋花才絮状不浑汤。'),
+
+  mk('玉米排骨汤','🌽',60,1,['清淡','鲜香'],
+    [['排骨','400 g'],['玉米','2 根'],['胡萝卜','1 根']],['姜','盐'],
+    ['排骨焯水洗净，玉米切段，胡萝卜切滚刀块。','全部食材加姜片和足量水入锅。','大火烧开转小火炖 55 分钟。','加盐调味即可。'],
+    '汤要一次加足水，中途补水会冲淡鲜味。'),
+
+  mk('番茄牛腩','🍲',90,2,['重口','酸甜'],
+    [['牛腩','500 g'],['西红柿','4 个']],['洋葱','番茄酱','生抽','姜'],
+    ['牛腩切块冷水焯水，捞出洗净。','热油炒香洋葱，下 2 个番茄切块炒成酱，加一勺番茄酱。','下牛腩翻炒，加生抽和热水没过，小火炖 70 分钟。','剩下 2 个番茄切块最后 15 分钟放入，加盐收汁。'],
+    '番茄分两次放：一次熬汤底，一次保留果肉口感。'),
+
+  mk('黑椒牛柳','🥩',20,2,['重口','鲜香'],
+    [['牛肉','250 g'],['洋葱','1 个']],['黑胡椒','生抽','蚝油','淀粉'],
+    ['牛肉逆纹切条，加生抽、黑胡椒、淀粉和一点油腌 15 分钟。','洋葱切粗丝。','大火热锅，牛柳铺平煎 40 秒再翻面，盛出。','下洋葱炒软，回牛柳，加蚝油和大量黑胡椒翻匀。'],
+    '牛肉腌好后封一层油，下锅不粘不柴。'),
+
+  mk('蒜蓉粉丝蒸虾','🦐',20,2,['鲜香','清淡'],
+    [['虾','10 只'],['粉丝','1 把'],['蒜','1 头']],['生抽','蚝油','葱花','热油'],
+    ['粉丝温水泡软，铺在盘底。','虾剪须开背去虾线，摆在粉丝上。','蒜末分两半，一半炸金黄，和生蒜末、生抽、蚝油拌成蒜蓉酱。','铺在虾上，水开蒸 8 分钟，撒葱花淋热油。'],
+    '一半生蒜一半熟蒜，香气才有层次。'),
+
+  mk('培根奶油意面','🍝',20,2,['鲜香'],
+    [['意面','200 g'],['培根','3 片'],['牛奶','200 ml'],['芝士','2 片']],['黑胡椒','盐','蒜'],
+    ['意面按包装时间煮到八分熟，留一杯面汤。','培根切条，小火煎出油，下蒜末炒香。','倒牛奶和芝士片，小火煮到融化微稠。','下意面和少量面汤，拌匀加盐和黑胡椒。'],
+    '面汤里的淀粉能让酱汁挂在面上，别全倒掉。'),
+
+  mk('芝士焗饭','🧀',25,2,['鲜香','重口'],
+    [['米饭','1 碗'],['芝士','100 g'],['火腿','1 根'],['玉米','半根']],['番茄酱','黑胡椒'],
+    ['火腿切丁，玉米粒焯熟。','热油炒散米饭，加火腿、玉米、番茄酱和盐炒匀。','盛入烤碗，铺满芝士碎。','200 ℃ 烤 10 分钟至芝士融化上色。'],
+    '没有烤箱就用平底锅盖盖小火焖 5 分钟，芝士一样能化。'),
+
+  mk('鸡蛋三明治','🥪',8,1,['清淡'],
+    [['吐司','4 片'],['鸡蛋','2 个'],['生菜','2 片'],['火腿','2 片']],['沙拉酱','黑胡椒'],
+    ['鸡蛋煮熟切碎，拌沙拉酱和黑胡椒。','吐司烤到微脆。','依次铺生菜、火腿、鸡蛋酱，盖上另一片。','对角切开。'],
+    '鸡蛋煮 9 分钟是溏心偏实，拌酱最合适。'),
+
+  mk('鸡蛋饼','🥞',10,1,['鲜香'],
+    [['面粉','100 g'],['鸡蛋','2 个']],['葱','盐','水'],
+    ['面粉加鸡蛋、盐和约 150 ml 水，搅成能流动的稀面糊。','拌入葱花，静置 5 分钟。','平底锅刷薄油，倒一勺面糊转圈摊开。','小火烙到边缘翘起，翻面再烙 30 秒。'],
+    '面糊比酸奶再稀一点，摊出来才薄。'),
+
+  mk('葱油拌面','🍜',12,1,['鲜香'],
+    [['面条','150 g'],['葱','1 把']],['生抽','老抽','糖'],
+    ['葱切长段，冷油下锅，小火慢熬到葱段焦黄捞出。','葱油里加 2 勺生抽、半勺老抽、1 勺糖，小火煮开成酱汁。','面条煮熟过一下热水，沥干。','拌入葱油酱汁和炸葱段。'],
+    '熬葱油全程小火，葱一焦黑就苦了。'),
+
+  mk('蚂蚁上树','🍜',20,2,['重口','微辣'],
+    [['粉丝','2 把'],['猪肉末','100 g'],['豆瓣酱','1 勺']],['蒜','葱花','生抽'],
+    ['粉丝温水泡软，剪短一些。','热油炒散肉末，加豆瓣酱和蒜末炒出红油。','加一碗水和生抽烧开。','下粉丝中火煮到吸干汤汁，撒葱花。'],
+    '粉丝很吸盐，豆瓣酱本身咸，生抽要少放。'),
+
+  mk('木须肉','🥢',20,2,['鲜香'],
+    [['猪肉','150 g'],['鸡蛋','2 个'],['木耳','1 把'],['黄瓜','1 根']],['生抽','料酒','淀粉','葱'],
+    ['猪肉切片，加生抽、料酒、淀粉腌 10 分钟；木耳泡发撕小朵。','鸡蛋炒成块盛出。','热油滑炒肉片变色，下木耳和黄瓜片翻炒。','回鸡蛋，加盐和葱花炒匀。'],
+    '黄瓜最后下，保持脆口。'),
+
+  mk('回锅肉','🥓',25,2,['重口','微辣'],
+    [['五花肉','300 g'],['青椒','2 个'],['豆瓣酱','1 勺']],['蒜','生抽','糖'],
+    ['整块五花肉冷水下锅，加姜片煮 20 分钟至筷子能插入，捞出晾凉切薄片。','锅里少油，下肉片中火煸到卷曲出油。','拨到一边，下豆瓣酱炒出红油，加蒜片。','下青椒块大火翻炒，加少许糖和生抽。'],
+    '肉煮好放凉再切，才能切得薄。'),
+
+  mk('水煮肉片','🌶️',30,2,['重口','微辣'],
+    [['猪里脊','300 g'],['豆芽','200 g'],['豆瓣酱','1 勺']],['干辣椒','花椒','蒜','淀粉'],
+    ['里脊切薄片，加盐、料酒、蛋清、淀粉抓匀上浆。','豆芽焯熟铺在碗底。','热油炒豆瓣酱和蒜末出红油，加两碗水烧开。','肉片一片片下锅，变白即连汤倒入碗中；撒干辣椒花椒蒜末，泼热油。'],
+    '肉片下锅后别搅动，定型再推，浆才不掉。'),
+
+  mk('番茄豆腐汤','🍲',15,1,['清淡','酸甜'],
+    [['西红柿','2 个'],['豆腐','1 盒']],['盐','葱花','香油'],
+    ['番茄切块，豆腐切小方块。','热油炒番茄到出汁，加两碗水煮开。','下豆腐小火煮 5 分钟。','加盐、葱花和几滴香油。'],
+    '豆腐先用淡盐水泡一下，煮的时候不易碎。'),
+
+  mk('香菇青菜','🥬',12,1,['清淡','鲜香'],
+    [['蘑菇','150 g'],['青菜','300 g']],['蒜','蚝油','盐'],
+    ['青菜洗净对半切，香菇切片。','热油炒香蒜末，下香菇炒到变软出水。','下青菜大火翻炒到塌软。','加蚝油和盐，翻匀出锅。'],
+    '青菜带水会溅油，下锅前甩干。'),
+
+  mk('蒸蛋羹','🥚',15,1,['清淡','鲜香'],
+    [['鸡蛋','2 个']],['生抽','香油','葱花'],
+    ['鸡蛋打散，加 1.5 倍温水和一小撮盐搅匀。','过筛滤掉泡沫，倒入碗中。','盖保鲜膜扎几个小孔，水开后中小火蒸 10 分钟。','淋生抽和香油，撒葱花。'],
+    '水温不烫手即可，太热会把蛋液烫成蛋花。'),
+
+  mk('虾仁滑蛋','🍤',12,1,['清淡','鲜香'],
+    [['虾仁','150 g'],['鸡蛋','3 个']],['盐','料酒','白胡椒'],
+    ['虾仁加盐、料酒、白胡椒腌 5 分钟。','鸡蛋加盐打散，加一勺清水。','热油滑炒虾仁到变色，倒入蛋液。','小火用铲子从边缘往中间推，还有一点湿就关火。'],
+    '蛋液里加水，炒出来更嫩更蓬松。'),
+
+  mk('南瓜粥','🎃',40,1,['清淡','酸甜'],
+    [['南瓜','300 g'],['大米','100 g']],['冰糖'],
+    ['大米淘洗后泡 20 分钟，南瓜去皮切小块。','米加 8 倍水大火烧开，转小火煮 20 分钟。','下南瓜块继续煮 15 分钟，期间搅两次防粘底。','南瓜化开、粥变稠即可，按口味加冰糖。'],
+    '南瓜后放不容易糊锅，粥也更清爽。'),
+
+  mk('蒜香排骨','🧄',45,2,['鲜香','重口'],
+    [['排骨','500 g'],['蒜','1 头']],['生抽','蚝油','蜂蜜','黑胡椒'],
+    ['排骨剁小段洗净沥干，蒜压成泥。','排骨加蒜泥、生抽、蚝油、蜂蜜、黑胡椒抓匀，冷藏腌 2 小时。','烤箱 200 ℃ 烤 25 分钟，中途翻面刷一次腌料。','最后 3 分钟升温到 220 ℃ 上色。'],
+    '腌过夜更入味；没有烤箱可用空气炸锅 190 ℃ 18 分钟。'),
+
+  mk('干锅花菜','🥦',20,2,['重口','微辣'],
+    [['花菜','1 颗'],['五花肉','100 g']],['干辣椒','蒜','生抽','豆瓣酱'],
+    ['花菜掰小朵，淡盐水泡 10 分钟，沥干。','不放油干锅煸花菜 3 分钟至边缘焦黄盛出。','下五花肉片煸出油，加豆瓣酱、蒜片、干辣椒炒香。','回花菜，加生抽大火翻匀。'],
+    '花菜先干煸脱水，才不会炒成一锅水。'),
+
+  mk('肉末茄子','🍆',20,1,['重口','鲜香'],
+    [['茄子','2 根'],['猪肉末','100 g']],['豆瓣酱','蒜','生抽','葱花'],
+    ['茄子切条，撒盐腌 10 分钟挤掉水分。','多放点油，中火把茄子煎到软塌盛出。','炒散肉末，加豆瓣酱和蒜末炒香。','回茄子，加生抽和半碗水焖 3 分钟，撒葱花。'],
+    '茄子先用盐杀水，能少吃一半油。'),
+
+  mk('地三鲜','🍆',25,2,['重口','鲜香'],
+    [['土豆','1 个'],['茄子','1 根'],['青椒','1 个']],['生抽','糖','蒜','淀粉'],
+    ['土豆切滚刀块，茄子切块撒盐杀水，青椒切块。','土豆先煎到金黄盛出，再煎茄子到软。','炒香蒜末，倒入土豆、茄子、青椒。','加生抽、糖和小半碗水淀粉，翻匀收汁。'],
+    '三样分开处理再合炒，是这道菜不出水的秘诀。'),
+
+  mk('凉拌木耳','🍄',10,1,['清淡','微辣'],
+    [['木耳','1 把']],['蒜','香菜','醋','生抽','辣椒油'],
+    ['木耳提前冷水泡发 2 小时，撕小朵。','水开焯 2 分钟，捞出过凉水沥干。','加蒜末、香菜段、2 勺醋、1 勺生抽、辣椒油和少许糖。','拌匀冷藏 15 分钟更入味。'],
+    '木耳不要泡过夜，冷水 2 小时刚好。'),
+
+  mk('豆角焖面','🍜',30,2,['重口','鲜香'],
+    [['豆角','300 g'],['面条','200 g'],['五花肉','100 g']],['生抽','老抽','蒜'],
+    ['豆角掰段，五花肉切片。','炒香肉片，下豆角翻炒，加生抽、老抽和两碗水烧开。','盛出一碗汤汁，面条铺在豆角上，盖盖小火焖 8 分钟。','淋回汤汁，加蒜末拌匀再焖 3 分钟。'],
+    '焖的时候别翻动，靠蒸汽把面焖熟。'),
+
+  mk('腊肠焖饭','🍚',40,1,['鲜香'],
+    [['大米','200 g'],['香肠','2 根'],['胡萝卜','半根'],['玉米','半根']],['生抽','蚝油','葱花'],
+    ['大米淘洗，按平时水量放进电饭煲。','香肠切片，胡萝卜切丁，和玉米粒一起铺在米上。','加一勺生抽、半勺蚝油，正常煮饭模式。','跳闸后焖 10 分钟，撒葱花拌匀。'],
+    '香肠铺在最上层，油脂会自己渗到饭里。'),
+
+  mk('牛奶炖蛋','🍮',25,1,['清淡','酸甜'],
+    [['牛奶','200 ml'],['鸡蛋','2 个']],['白糖'],
+    ['鸡蛋加糖打散，倒入温牛奶搅匀。','过筛两遍去掉浮沫。','盖保鲜膜扎孔，水开后中小火蒸 12 分钟。','关火焖 3 分钟再开盖，表面才平整。'],
+    '牛奶先温一下再倒，不然和蛋液难融合。'),
+
+  mk('照烧鸡腿饭','🍗',25,2,['重口','酸甜'],
+    [['鸡腿','2 个'],['米饭','1 碗']],['生抽','蜂蜜','料酒','姜'],
+    ['鸡腿去骨，用刀背拍松，加姜片和料酒腌 10 分钟。','鸡皮朝下入锅，中小火煎 5 分钟至金黄，翻面再煎 3 分钟。','倒入照烧汁（2 勺生抽 + 1 勺蜂蜜 + 2 勺水），小火收浓。','切条铺在米饭上，淋锅里的汁。'],
+    '鸡皮朝下先煎，逼出的油正好煎熟鸡肉。'),
+
+  mk('芹菜炒香干','🥬',12,1,['清淡','鲜香'],
+    [['芹菜','300 g'],['豆干','100 g']],['盐','生抽','蒜'],
+    ['芹菜去筋切段，豆干切条。','水开焯芹菜 30 秒捞出。','热油炒香蒜末，下豆干炒到边缘微黄。','下芹菜大火翻炒，加盐和生抽。'],
+    '芹菜焯一下再炒，颜色翠绿也更脆。'),
+
+  mk('可乐鸡翅','🍹',25,1,['酸甜','重口'],
+    [['鸡翅','8 个'],['可乐','1 罐']],['姜','生抽','料酒','盐'],
+    ['鸡翅两面各划两刀，冷水下锅加姜片料酒焯水，捞出擦干。','少油把鸡翅煎到两面金黄。','倒可乐没过鸡翅，加 2 勺生抽和姜片。','大火烧开转中小火焖 15 分钟，最后大火收汁到黏亮。'],
+    '可乐本身够甜，不用再加糖；收汁时盯着锅，很容易糊。'),
+
+  mk('菠菜粉丝汤','🥣',10,1,['清淡','鲜香'],
+    [['菠菜','300 g'],['粉丝','1 把']],['虾皮','姜','盐','香油'],
+    ['粉丝温水泡软；菠菜洗净切段，开水焯 20 秒捞出。','两碗水加姜丝和一小撮虾皮烧开。','下粉丝煮 2 分钟。','下菠菜，加盐和几滴香油，关火。'],
+    '菠菜先焯水去草酸，汤不涩口。'),
+
+  mk('韩式炒年糕','🍢',15,2,['重口','微辣'],
+    [['年糕','300 g'],['泡菜','100 g'],['芝士','2 片']],['韩式辣酱','糖','葱'],
+    ['年糕用温水泡 5 分钟，掰散。','热油炒香泡菜，加一勺韩式辣酱和半勺糖。','加一碗水烧开，下年糕中火煮 5 分钟至汤汁浓稠。','铺上芝士片盖盖焖 1 分钟，撒葱花。'],
+    '年糕别泡太久，太软一炒就烂。'),
+
+  mk('皮蛋豆腐','🥚',8,1,['清淡','鲜香'],
+    [['皮蛋','2 个'],['豆腐','1 盒']],['生抽','香醋','香油','蒜','葱花','香菜'],
+    ['内酯豆腐倒扣在盘中，切厚片。','皮蛋剥壳切小瓣，码在豆腐上。','蒜末加 2 勺生抽、1 勺香醋、几滴香油调成汁。','淋在豆腐上，撒葱花和香菜末。'],
+    '豆腐用刀沿盒边划一圈再倒扣，能完整脱模。')
+];
+
+RECIPES.forEach((r, i) => { r.id = 'r' + i; });
+
+/* 兜底：菜谱里出现了但清单里没有的食材，自动补进「其他」 */
+(function () {
+  const known = new Set(INGREDIENTS.map(i => i.n));
+  const extra = [];
+  RECIPES.forEach(r => r.ing.forEach(i => {
+    if (!known.has(i.n)) { known.add(i.n); extra.push(i.n); }
+  }));
+  if (extra.length) {
+    if (!CATS.some(c => c.key === '其他')) CATS.push({ key: '其他', icon: '🧺' });
+    extra.forEach(n => INGREDIENTS.push({ n, c: '其他' }));
+  }
+})();
+
+/* =========================================================
+   状态
+   ========================================================= */
+const STORE_KEY = 'recipe-gen-favs-v1';
+const state = {
+  sel: new Set(),
+  taste: '不限',
+  time: 999,
+  diff: 99,
+  sort: 'match',
+  q: '',
+  results: [],
+  tab: 'find'
+};
+
+const TASTES = ['不限', '清淡', '酸甜', '微辣', '重口', '鲜香'];
+const TIMES = [
+  { l: '不限', v: 999 },
+  { l: '15 分钟内', v: 15 },
+  { l: '30 分钟内', v: 30 },
+  { l: '1 小时内', v: 60 }
+];
+const DIFFS = [
+  { l: '不限', v: 99 },
+  { l: '简单', v: 1 },
+  { l: '中等', v: 2 },
+  { l: '进阶', v: 3 }
+];
+const DIFF_NAME = { 1: '简单', 2: '中等', 3: '进阶' };
+
+const PRESETS = [
+  { l: '🍅 番茄鸡蛋', sel: ['西红柿', '鸡蛋'], taste: '不限', time: 999, diff: 99 },
+  { l: '🥬 全素清爽', sel: ['西兰花', '土豆', '青椒', '生菜', '黄瓜', '豆腐', '蘑菇'], taste: '清淡', time: 999, diff: 99 },
+  { l: '🍖 有肉就香', sel: ['五花肉', '鸡腿', '牛肉', '排骨', '虾'], taste: '不限', time: 999, diff: 99 },
+  { l: '⚡ 10 分钟快手', sel: [], taste: '不限', time: 15, diff: 99 }
+];
+
+let favs = loadFavs();
+
+function loadFavs() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(id => RECIPES.some(r => r.id === id)) : [];
+  } catch (e) { return []; }
+}
+function saveFavs() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(favs)); } catch (e) {}
+}
+const isFav = id => favs.includes(id);
+function toggleFav(id) {
+  if (isFav(id)) favs = favs.filter(x => x !== id);
+  else favs.unshift(id);
+  saveFavs();
+  updateFavCount();
+  if (state.tab === 'fav') renderFavs();
+  document.querySelectorAll('.fav[data-fav="' + id + '"]').forEach(b => {
+    b.classList.toggle('on', isFav(id));
+    b.textContent = isFav(id) ? '♥' : '♡';
+  });
+}
+
+/* =========================================================
+   工具
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const byId = id => RECIPES.find(r => r.id === id);
+
+function annotate(r) {
+  const matched = r.ing.filter(i => state.sel.has(i.n));
+  const missing = r.ing.filter(i => !state.sel.has(i.n));
+  const coverage = r.ing.length ? matched.length / r.ing.length : 0;
+  return { matched, missing, coverage };
+}
+
+/* =========================================================
+   渲染：食材选择
+   ========================================================= */
+function renderIngredients() {
+  const q = state.q.trim();
+  const box = $('#ingGroups');
+  let html = '';
+  CATS.forEach(cat => {
+    const items = INGREDIENTS.filter(i => i.c === cat.key && (!q || i.n.includes(q)));
+    if (!items.length) return;
+    html += '<div class="cat"><div class="cat-title">' + cat.icon + ' ' + cat.key + '</div><div class="chips">';
+    items.forEach(i => {
+      const on = state.sel.has(i.n);
+      html += '<button class="chip' + (on ? ' on' : '') + '" data-name="' + esc(i.n) + '" aria-pressed="' + on + '">' + esc(i.n) + '</button>';
+    });
+    html += '</div></div>';
+  });
+  if (!html) html = '<div class="empty" style="padding:22px"><span class="big">🔍</span>没有找到「' + esc(q) + '」，换个词试试</div>';
+  box.innerHTML = html;
+}
+
+function renderMeta() {
+  $('#selCount').textContent = '已选 ' + state.sel.size + ' 样';
+  $('#genBtn').textContent = state.sel.size ? '看看能做什么 →' : '随便看看能做什么 →';
+
+  $('#tasteSeg').innerHTML = TASTES.map(t =>
+    '<button data-taste="' + t + '" class="' + (state.taste === t ? 'on' : '') + '">' + t + '</button>'
+  ).join('');
+  $('#timeSeg').innerHTML = TIMES.map(t =>
+    '<button data-time="' + t.v + '" class="' + (state.time === t.v ? 'on' : '') + '">' + t.l + '</button>'
+  ).join('');
+  $('#diffSeg').innerHTML = DIFFS.map(d =>
+    '<button data-diff="' + d.v + '" class="' + (state.diff === d.v ? 'on' : '') + '">' + d.l + '</button>'
+  ).join('');
+  $('#presets').innerHTML = '<span class="lbl">快速试试：</span>' +
+    PRESETS.map((p, i) => '<button class="chip ghost" data-preset="' + i + '">' + p.l + '</button>').join('');
+  updateFavCount();
+}
+
+function updateFavCount() {
+  $('#favCount').textContent = favs.length ? '(' + favs.length + ')' : '';
+}
+
+/* =========================================================
+   生成
+   ========================================================= */
+function scoreList() {
+  const sel = state.sel.size;
+  return RECIPES
+    .filter(r => r.time <= state.time && r.diff <= state.diff)
+    .map(r => {
+      const a = annotate(r);
+      // 匹配率 + 「用掉了你多少样食材」，避免一道只用 1 样食材的菜压过正经搭配
+      const useRatio = a.matched.length / Math.max(1, state.sel.size);
+      let score = a.coverage * 0.55 + useRatio * 0.45;
+      if (state.taste !== '不限' && r.tastes.includes(state.taste)) score += 0.13;
+      score += Math.max(0, 60 - r.time) / 700;
+      return Object.assign({}, r, a, { score });
+    });
+}
+
+function generate(scroll = true) {
+  let list = scoreList();
+
+  if (!list.length) {
+    state.results = [];
+    renderResults(null);
+    if (scroll) scrollToResults();
+    return;
+  }
+
+  if (state.sel.size === 0) {
+    list = shuffle(list).slice(0, 9);
+    list.forEach(r => { r.coverage = null; });
+  } else {
+    list.sort((a, b) => b.score - a.score);
+    const good = list.filter(r => r.coverage >= 0.5);
+    if (good.length >= 4) list = good.slice(0, 12);
+    else list = list.slice(0, 8);
+  }
+
+  state.results = list;
+  renderResults('ok');
+  if (scroll) scrollToResults();
+}
+
+function sortResults() {
+  const arr = state.results.slice();
+  if (state.sort === 'time') arr.sort((a, b) => a.time - b.time || b.score - a.score);
+  else arr.sort((a, b) => (b.coverage || 0) - (a.coverage || 0) || b.score - a.score);
+  state.results = arr;
+  renderResults('ok');
+}
+
+function scrollToResults() {
+  const y = $('#results').getBoundingClientRect().top + window.pageYOffset - 16;
+  window.scrollTo({ top: y, behavior: 'smooth' });
+}
+
+function shuffle(a) {
+  const arr = a.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function cardHTML(r) {
+  const hasSel = state.sel.size > 0;
+  const cov = r.coverage || 0;
+  const missing = r.missing || [];
+  const pct = hasSel ? Math.round(cov * 100) : 0;
+  const full = hasSel && pct === 100;
+
+  let matchLine = '';
+  if (hasSel) {
+    matchLine = '<div class="match-line"><span>' + (full ? '<b>食材齐全 ✓</b>' : '匹配 ' + pct + '%') + '</span><span>' +
+      (missing.length ? '还差 ' + missing.length + ' 样' : '家里就能做') + '</span></div>' +
+      '<div class="bar' + (full ? ' full' : '') + '"><i style="width:' + Math.max(6, pct) + '%"></i></div>';
+  } else {
+    matchLine = '<div class="match-line"><span>随手推荐</span><span>' + r.ing.length + ' 样食材</span></div>';
+  }
+
+  let miss = '';
+  if (hasSel && missing.length) {
+    miss = '<div class="miss-row">' + missing.slice(0, 3).map(m => '<span class="miss">' + esc(m.n) + '</span>').join('') +
+      (missing.length > 3 ? '<span class="miss">+' + (missing.length - 3) + '</span>' : '') + '</div>';
+  }
+
+  const tags = r.tastes.map(t => '<span class="tag">' + esc(t) + '</span>').join('');
+
+  return '<button class="card" data-open="' + r.id + '">' +
+    '<span class="fav' + (isFav(r.id) ? ' on' : '') + '" data-fav="' + r.id + '" role="button" aria-label="收藏">' + (isFav(r.id) ? '♥' : '♡') + '</span>' +
+    '<div class="card-top"><div class="dish-emoji">' + r.emoji + '</div><div><h4>' + esc(r.name) + '</h4>' +
+    '<div class="meta"><span>⏱ ' + r.time + ' 分钟</span><span>·</span><span>' + DIFF_NAME[r.diff] + '</span></div></div></div>' +
+    matchLine + miss +
+    '<div class="tags">' + tags + '</div>' +
+    '</button>';
+}
+
+function renderResults(mode) {
+  const body = $('#resBody');
+  const title = $('#resTitle');
+  const sub = $('#resSub');
+
+  if (!state.results.length) {
+    title.textContent = '没有匹配的菜';
+    sub.textContent = '';
+    body.innerHTML = '<div class="empty"><span class="big">🍳</span>' +
+      '这个条件下确实做不出来。<br>把「时间」或「难度」放宽一点试试。</div>';
+    return;
+  }
+
+  const n = state.results.length;
+  title.textContent = state.sel.size ? '为你找到 ' + n + ' 道菜' : '不如试试这几道';
+  const selNames = Array.from(state.sel).slice(0, 5).join('、');
+  sub.textContent = state.sel.size
+    ? '按你选的 ' + state.sel.size + ' 样食材算的' + (selNames ? '（' + selNames + (state.sel.size > 5 ? '…' : '') + '）' : '')
+    : '还没选食材，先随手翻几道';
+
+  body.innerHTML = '<div class="grid">' + state.results.map(cardHTML).join('') + '</div>';
+  $$('#sortBar button').forEach(b => b.classList.toggle('on', b.dataset.sort === state.sort));
+}
+
+/* =========================================================
+   收藏
+   ========================================================= */
+function renderFavs() {
+  const body = $('#favBody');
+  const list = favs.map(byId).filter(Boolean).map(r => Object.assign({}, r, annotate(r)));
+  $('#favSub').textContent = list.length ? '共 ' + list.length + ' 道，点开看做法' : '';
+  if (!list.length) {
+    body.innerHTML = '<div class="empty"><span class="big">♡</span>还没有收藏。<br>看到想做的菜，点右上角那颗心就存这儿了。</div>';
+    return;
+  }
+  body.innerHTML = '<div class="grid">' + list.map(cardHTML).join('') + '</div>';
+}
+
+/* =========================================================
+   详情弹层
+   ========================================================= */
+let lastFocus = null;
+
+function openRecipe(id) {
+  const r = byId(id);
+  if (!r) return;
+  const a = annotate(r);
+  const lacks = a.missing.filter(m => state.sel.size > 0);
+  lastFocus = document.activeElement;
+
+  const ingHTML = r.ing.map(i => {
+    const lack = state.sel.size > 0 && !state.sel.has(i.n);
+    return '<div class="ing-item' + (lack ? ' lack' : '') + '"><span>' + esc(i.n) + '</span><span class="q">' + esc(i.q) + '</span></div>';
+  }).join('');
+
+  const stepsHTML = r.steps.map(s => '<li>' + esc(s) + '</li>').join('');
+  const seaHTML = r.sea && r.sea.length ? r.sea.join(' · ') : '盐 · 油 · 生抽';
+
+  $('#sheet').innerHTML =
+    '<div class="sheet-head"><div class="dish-emoji">' + r.emoji + '</div>' +
+    '<div><h3>' + esc(r.name) + '</h3><div class="meta"><span>⏱ ' + r.time + ' 分钟</span><span>·</span><span>' + DIFF_NAME[r.diff] + '</span>' +
+    '<span>·</span><span>' + r.tastes.join(' / ') + '</span></div></div>' +
+    '<button class="close" id="closeSheet" aria-label="关闭">✕</button></div>' +
+    '<div class="sheet-body">' +
+    (lacks.length ? '<div class="tip" style="margin-top:0;background:#fdf3e6;border-color:#e8b877;color:#8a5a24">还缺 ' + lacks.length + ' 样：' + lacks.map(m => esc(m.n)).join('、') + '，补上就能开做。</div>' : '') +
+    '<h5>食材</h5><div class="ing-grid">' + ingHTML + '</div>' +
+    '<h5>基础调味</h5><div style="font-size:13.5px;color:#5c4f45">' + esc(seaHTML) + '</div>' +
+    '<h5>做法</h5><ol class="steps">' + stepsHTML + '</ol>' +
+    (r.tip ? '<div class="tip">💡 ' + esc(r.tip) + '</div>' : '') +
+    '<div class="sheet-actions">' +
+    '<button class="btn btn-ghost" id="copyBtn">复制菜谱</button>' +
+    '<button class="btn btn-primary" id="favBtn">' + (isFav(r.id) ? '♥ 已收藏' : '♡ 收藏这道') + '</button>' +
+    '</div></div>';
+
+  $('#overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  $('#closeSheet').onclick = closeSheet;
+  $('#favBtn').onclick = () => {
+    toggleFav(r.id);
+    $('#favBtn').textContent = isFav(r.id) ? '♥ 已收藏' : '♡ 收藏这道';
+  };
+  $('#copyBtn').onclick = () => copyRecipe(r);
+}
+
+function closeSheet() {
+  $('#overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+function recipeText(r) {
+  const lines = ['【' + r.name + '】' + r.time + ' 分钟 · ' + DIFF_NAME[r.diff] + ' · ' + r.tastes.join('/'), '', '食材：'];
+  r.ing.forEach(i => lines.push('- ' + i.n + ' ' + i.q));
+  lines.push('', '调味：' + (r.sea && r.sea.length ? r.sea.join('、') : '盐、油、生抽'));
+  lines.push('', '做法：');
+  r.steps.forEach((s, i) => lines.push((i + 1) + '. ' + s));
+  if (r.tip) lines.push('', '小贴士：' + r.tip);
+  return lines.join('\n');
+}
+
+function copyRecipe(r) {
+  const text = recipeText(r);
+  const done = () => {
+    const b = $('#copyBtn');
+    if (!b) return;
+    const old = b.textContent;
+    b.textContent = '✓ 已复制';
+    setTimeout(() => { b.textContent = old; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { alert('复制失败，可以手动选中文字复制'); }
+  document.body.removeChild(ta);
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+$('#ingGroups').addEventListener('click', e => {
+  const chip = e.target.closest('.chip[data-name]');
+  if (!chip) return;
+  const n = chip.dataset.name;
+  if (state.sel.has(n)) state.sel.delete(n); else state.sel.add(n);
+  chip.classList.toggle('on', state.sel.has(n));
+  chip.setAttribute('aria-pressed', state.sel.has(n));
+  $('#selCount').textContent = '已选 ' + state.sel.size + ' 样';
+  $('#genBtn').textContent = state.sel.size ? '看看能做什么 →' : '随便看看能做什么 →';
+});
+
+$('#searchInput').addEventListener('input', e => {
+  state.q = e.target.value;
+  renderIngredients();
+});
+
+$('#tasteSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-taste]');
+  if (!b) return;
+  state.taste = b.dataset.taste;
+  renderMeta();
+});
+
+$('#timeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-time]');
+  if (!b) return;
+  state.time = Number(b.dataset.time);
+  renderMeta();
+});
+
+$('#diffSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-diff]');
+  if (!b) return;
+  state.diff = Number(b.dataset.diff);
+  renderMeta();
+});
+
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('button[data-preset]');
+  if (!b) return;
+  const p = PRESETS[Number(b.dataset.preset)];
+  state.sel = new Set(p.sel);
+  state.taste = p.taste;
+  state.time = p.time;
+  state.diff = p.diff;
+  renderIngredients();
+  renderMeta();
+  generate(true);
+});
+
+$('#clearSel').addEventListener('click', () => {
+  state.sel.clear();
+  renderIngredients();
+  renderMeta();
+});
+
+$('#genBtn').addEventListener('click', () => generate(true));
+
+$('#randomBtn').addEventListener('click', () => {
+  const pool = RECIPES.filter(r => r.time <= state.time && r.diff <= state.diff);
+  if (!pool.length) return;
+  const pick = shuffle(pool)[0];
+  state.results = [Object.assign({}, pick, annotate(pick))];
+  renderResults('ok');
+  scrollToResults();
+});
+
+$('#sortBar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sort]');
+  if (!b) return;
+  state.sort = b.dataset.sort;
+  $$('#sortBar button').forEach(x => x.classList.toggle('on', x === b));
+  sortResults();
+});
+
+document.addEventListener('click', e => {
+  const fav = e.target.closest('.fav[data-fav]');
+  if (fav) {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFav(fav.dataset.fav);
+    return;
+  }
+  const card = e.target.closest('.card[data-open]');
+  if (card) openRecipe(card.dataset.open);
+});
+
+$('#overlay').addEventListener('click', e => {
+  if (e.target === $('#overlay')) closeSheet();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#overlay').classList.contains('open')) closeSheet();
+});
+
+$('#tabFind').addEventListener('click', () => setTab('find'));
+$('#tabFav').addEventListener('click', () => setTab('fav'));
+
+function setTab(t) {
+  state.tab = t;
+  $('#tabFind').classList.toggle('on', t === 'find');
+  $('#tabFav').classList.toggle('on', t === 'fav');
+  $('#panel').style.display = t === 'find' ? '' : 'none';
+  $('#results').style.display = t === 'find' ? '' : 'none';
+  $('#favSection').style.display = t === 'fav' ? '' : 'none';
+  if (t === 'fav') renderFavs();
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+$('#totalCount').textContent = RECIPES.length;
+renderIngredients();
+renderMeta();
+generate(false);
+</script>
+</body>
+</html>
